@@ -1,0 +1,66 @@
+services:
+  mongo:
+    image: mongo:8
+    container_name: kamus-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  minio:
+    image: minio/minio:latest
+    container_name: kamus-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000"   # API S3
+      - "9001:9001"   # Web console
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: kamus-api
+    restart: unless-stopped
+    depends_on:
+      - mongo
+      - minio
+    environment:
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/kamus_jerman
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+      MINIO_BUCKET: kamus-jerman
+      # URL yang dipakai browser untuk mengakses gambar
+      MINIO_PUBLIC_URL: http://localhost:9000
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # URL API yang dipakai browser
+        NEXT_PUBLIC_API_URL: http://localhost:5000
+    container_name: kamus-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  mongo_data:
+  minio_data:

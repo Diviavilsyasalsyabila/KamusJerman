@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env
+.env.local
+
+# Cache gambar ilustrasi (regenerable)
+backend/cache-ilustrasi/
+
+# Logs
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
